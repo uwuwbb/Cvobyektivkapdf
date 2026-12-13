@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talaba yordamchi: obyektivka, CV, rasmdan PDF</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2fb;color:#14224a;font:16px/1.45 system-ui,sans-serif}
+main{max-width:830px;margin:auto;padding:16px}
+h1{font-size:1.5rem}
+nav,.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button{font:inherit;padding:11px 15px;border:1px solid #2447c9;border-radius:8px;background:#fff;color:#2447c9;cursor:pointer}
+button.on,button.main{background:#2447c9;color:#fff}
+button:disabled{opacity:.5}
+label{display:block;margin-top:10px;font-size:.9rem}
+input,textarea{width:100%;font:inherit;padding:9px;border:1px solid #bcc8e8;border-radius:8px;background:#fff;color:#14224a}
+[hidden]{display:none!important}
+#thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#thumbs figure{margin:0;text-align:center}
+#thumbs img{display:block;width:90px;height:90px;object-fit:cover;border-radius:6px;margin-bottom:4px}
+#thumbs button{padding:2px 10px}
+#preview{overflow:hidden}
+#preview .sheet{margin-bottom:12px;box-shadow:0 2px 10px #0002}
+#stage{position:absolute;left:-10000px;top:0}
+.sheet{width:794px;min-height:1123px;padding:60px 56px 60px 76px;background:#fff;color:#000;font:16px/1.4 "Times New Roman",serif;overflow-wrap:anywhere;display:flow-root}
+.sheet h2{text-align:center;font-size:18px;margin:0 0 14px}
+.sheet p{margin:0 0 9px;white-space:pre-wrap}
+.sheet .photo{float:right;width:113px;height:151px;margin:0 0 10px 18px}
+.sheet table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+.sheet td,.sheet th{border:1px solid #000;padding:5px;vertical-align:top;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<nav id="langs" aria-label="Til / Язык / Language"><button data-lang="uz">O‘zbek</button><button data-lang="ru">Русский</button><button data-lang="en">English</button></nav>
+<h1 data-t="Talaba yordamchi">Talaba yordamchi</h1>
+<nav id="tabs"><button class="on" data-tab="doc" data-t="Obyektivka / CV">Obyektivka / CV</button><button data-tab="img" data-t="Rasm → PDF">Rasm → PDF</button></nav>
+
+<section id="doc">
+<nav id="types"><button class="on" data-type="ob" data-t="Obyektivka">Obyektivka</button><button data-type="cv">CV</button></nav>
+<div id="form"></div>
+<label><span data-t="3×4 rasm">3×4 rasm</span><input type="file" id="photo" accept="image/*"></label>
+</section>
+
+<section id="img" hidden>
+<label><span data-t="Rasm qo‘shish (bir necha marta tanlash mumkin)">Rasm qo‘shish (bir necha marta tanlash mumkin)</span><input type="file" id="imgs" accept="image/*" multiple></label>
+<div id="thumbs"></div>
+</section>
+
+<label><span data-t="PDF nomi">PDF nomi</span><input id="fname" placeholder="masalan: Aliyev_obyektivka"></label>
+<div class="row">
+<button class="main" id="make" data-t="PDF tayyorlash">PDF tayyorlash</button>
+<button id="save" hidden data-t="Yuklab olish">Yuklab olish</button>
+<button id="share" hidden data-t="Yuborish">Yuborish</button>
+</div>
+<p id="msg" aria-live="polite"></p>
+<div id="preview"></div>
+</main>
+<div id="stage"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const TR={"Talaba yordamchi": ["Помощник студента", "Student helper"], "Obyektivka / CV": ["Объективка / CV", "Obyektivka / CV"], "Rasm → PDF": ["Фото → PDF", "Image → PDF"], "Obyektivka": ["Объективка", "Obyektivka"], "3×4 rasm": ["Фото 3×4", "3×4 photo"], "Rasm qo‘shish (bir necha marta tanlash mumkin)": ["Добавить фото (можно несколько раз)", "Add images (you can select several times)"], "PDF nomi": ["Название PDF", "PDF name"], "PDF tayyorlash": ["Создать PDF", "Create PDF"], "Yuklab olish": ["Скачать", "Download"], "Yuborish": ["Отправить", "Share"], "F.I.Sh.": ["Ф.И.О.", "Full name"], "Hozirgi ish/o‘qish joyi va lavozimi": ["Текущее место работы/учёбы и должность", "Current workplace/study and position"], "Qachondan (masalan: 2025-yil 2-sentabrdan)": ["С какой даты (например: со 2 сентября 2025 г.)", "Since (e.g. from 2 September 2025)"], "Tug‘ilgan sanasi": ["Дата рождения", "Date of birth"], "Tug‘ilgan joyi": ["Место рождения", "Place of birth"], "Millati": ["Национальность", "Nationality"], "Partiyaviyligi": ["Партийность", "Party membership"], "Ma’lumoti": ["Образование", "Education level"], "Tamomlagan (qachon, qayerni)": ["Окончил(а) (когда, что)", "Graduated from (when, where)"], "Mutaxassisligi": ["Специальность", "Specialty"], "Ilmiy darajasi va unvoni": ["Учёная степень и звание", "Academic degree and title"], "Chet tillari": ["Иностранные языки", "Foreign languages"], "Davlat mukofotlari": ["Государственные награды", "State awards"], "Deputatligi yoki saylanadigan organ a’zoligi": ["Депутатство или членство в выборных органах", "Deputy or elected body membership"], "Mehnat faoliyati (har biri yangi qatorda)": ["Трудовая деятельность (каждая с новой строки)", "Work history (one per line)"], "Qarindoshlar: qarindoshligi; F.I.Sh.; tug‘ilgan yili va joyi; ish joyi; turar joyi (har biri yangi qatorda)": ["Родственники: родство; Ф.И.О.; год и место рождения; место работы; адрес (каждый с новой строки)", "Relatives: relation; full name; birth year and place; workplace; address (one per line)"], "Maqsad": ["Цель", "Objective"], "Telefon": ["Телефон", "Phone"], "Email": ["Эл. почта", "Email"], "Shahar": ["Город", "City"], "Ta’lim": ["Образование", "Education"], "Tajriba": ["Опыт работы", "Experience"], "Ko‘nikmalar": ["Навыки", "Skills"], "Tillar": ["Языки", "Languages"], "MA’LUMOTNOMA": ["СПРАВКА", "PERSONAL RECORD"], "MEHNAT FAOLIYATI": ["ТРУДОВАЯ ДЕЯТЕЛЬНОСТЬ", "WORK HISTORY"], "Qarindoshligi": ["Родство", "Relation"], "Tug‘ilgan yili va joyi": ["Год и место рождения", "Birth year and place"], "Ish joyi va lavozimi": ["Место работы и должность", "Workplace and position"], "Turar joyi": ["Место жительства", "Address"], "Rasm ochilmadi. JPG yoki PNG tanlang.": ["Не удалось открыть фото. Выберите JPG или PNG.", "Could not open the image. Choose JPG or PNG."], "ta rasm ochilmadi.": ["фото не открылись.", "image(s) could not be opened."], "Kutubxona yuklanmadi. Internetni tekshirib, sahifani yangilang.": ["Библиотека не загрузилась. Проверьте интернет и обновите страницу.", "Library failed to load. Check your internet and reload."], "Avval rasm qo‘shing.": ["Сначала добавьте фото.", "Add an image first."], "F.I.Sh.ni to‘ldiring.": ["Заполните Ф.И.О.", "Enter your full name."], "PDF tayyorlanmoqda…": ["PDF создаётся…", "Creating PDF…"], "PDF yaratilmadi": ["Не удалось создать PDF", "PDF was not created"], "Tayyor": ["Готово", "Ready"], "Kiritilgan ma’lumotlar o‘chirildi, PDF 2 daqiqa ichida yuklab oling.": ["Введённые данные удалены, скачайте PDF в течение 2 минут.", "Your entries were cleared; download the PDF within 2 minutes."]};
+let lang="uz";try{lang=localStorage.getItem("lang")||"uz"}catch(e){}
+const T=s=>lang==="uz"?s:(TR[s]||[])[lang==="ru"?0:1]||s;
+const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const FIELDS={
+ob:[["name","F.I.Sh."],["job","Hozirgi ish/o‘qish joyi va lavozimi"],["since","Qachondan (masalan: 2025-yil 2-sentabrdan)"],["birth","Tug‘ilgan sanasi"],["place","Tug‘ilgan joyi"],["nation","Millati"],["party","Partiyaviyligi"],["edu","Ma’lumoti"],["school","Tamomlagan (qachon, qayerni)"],["spec","Mutaxassisligi"],["degree","Ilmiy darajasi va unvoni"],["lang","Chet tillari"],["award","Davlat mukofotlari"],["deputy","Deputatligi yoki saylanadigan organ a’zoligi"],["work","Mehnat faoliyati (har biri yangi qatorda)",1],["rel","Qarindoshlar: qarindoshligi; F.I.Sh.; tug‘ilgan yili va joyi; ish joyi; turar joyi (har biri yangi qatorda)",1]],
+cv:[["name","F.I.Sh."],["goal","Maqsad"],["phone","Telefon"],["mail","Email"],["city","Shahar"],["edu","Ta’lim",1],["work","Tajriba",1],["skills","Ko‘nikmalar",1],["lang","Tillar"]]};
+const data={};let type="ob",tab="doc",photo="",pics=[],file=null,ver=0;
+
+const lines=k=>(data[k]||"").split("\n").filter(x=>x.trim());
+const v=k=>esc(data[k]||"—");
+const field=([k,t])=>`<p><b>${T(t)}:</b> ${v(k)}</p>`;
+const head=()=>"<tr>"+["Qarindoshligi","F.I.Sh.","Tug‘ilgan yili va joyi","Ish joyi va lavozimi","Turar joyi"].map(x=>`<th>${T(x)}</th>`).join("")+"</tr>";
+
+// Bloklarni A4 sahifalarga bo'lib joylaydi
+function pages(){
+const stage=$("#stage");stage.innerHTML="";let page;
+const add=()=>{page=document.createElement("div");page.className="sheet";stage.append(page)};
+const put=h=>{page.insertAdjacentHTML("beforeend",h);
+if(page.offsetHeight>1124&&page.children.length>1){const el=page.lastElementChild;add();page.append(el)}};
+add();
+const img=photo?`<img class="photo" src="${photo}" alt="">`:"";
+if(type==="cv"){
+put(img);put(`<h2>${v("name")}</h2>`);
+FIELDS.cv.slice(1).filter(([k])=>data[k]).forEach(f=>put(field(f)));
+}else{
+put(`<h2>${T("MA’LUMOTNOMA")}</h2>`);put(img);put(`<h2>${v("name")}</h2>`);
+put(`<p>${v("since")}:<br><b>${v("job")}</b></p>`);
+FIELDS.ob.slice(3,-2).forEach(f=>put(field(f)));
+put(`<h2 style="clear:both;margin-top:14px">${T("MEHNAT FAOLIYATI")}</h2>`);
+lines("work").forEach(l=>put(`<p>${esc(l)}</p>`));
+const rows=lines("rel");
+if(rows.length){
+add();put(`<h2>${lang==="uz"?v("name")+"ning yaqin qarindoshlari haqida<br>MA’LUMOT":(lang==="ru"?"СВЕДЕНИЯ<br>о близких родственниках: ":"CLOSE RELATIVES OF<br>")+v("name")}</h2>`);
+let table;const start=()=>{put(`<table>${head()}</table>`);table=page.lastElementChild.tBodies[0]};start();
+rows.forEach(l=>{const c=l.split(";");table.insertAdjacentHTML("beforeend","<tr>"+[0,1,2,3,4].map(i=>`<td>${esc(c[i])}</td>`).join("")+"</tr>");
+if(page.offsetHeight>1124&&table.rows.length>2){const tr=table.lastElementChild;tr.remove();add();start();table.append(tr)}});
+}}
+return [...stage.children]}
+
+function preview(){
+const box=$("#preview");box.innerHTML="";if(tab!=="doc")return;
+const z=Math.min(1,box.clientWidth/794);
+pages().forEach(p=>{const c=p.cloneNode(true);c.style.zoom=z;box.append(c)})}
+
+function reset(){ver++;file=null;$("#save").hidden=$("#share").hidden=true;$("#msg").textContent=""}
+function wipe(){Object.keys(data).forEach(k=>delete data[k]);photo="";pics=[];
+["#photo","#imgs","#fname"].forEach(q=>$(q).value="");thumbs();form();$("#stage").innerHTML=""}
+addEventListener("pagehide",wipe);
+function form(){
+$("#form").innerHTML=FIELDS[type].map(([k,t,big])=>`<label>${T(t)}${big?`<textarea rows="4" autocomplete="off" data-k="${k}">${esc(data[k])}</textarea>`:`<input autocomplete="off" data-k="${k}" value="${esc(data[k])}">`}</label>`).join("");
+reset();preview()}
+
+$("#form").oninput=e=>{data[e.target.dataset.k]=e.target.value;reset();preview()};
+$("#fname").oninput=reset;
+$("#tabs").onclick=e=>{const t=e.target.dataset.tab;if(!t)return;tab=t;
+[...$("#tabs").children].forEach(b=>b.classList.toggle("on",b===e.target));
+$("#doc").hidden=t!=="doc";$("#img").hidden=t!=="img";reset();preview()};
+$("#types").onclick=e=>{if(!e.target.dataset.type)return;type=e.target.dataset.type;
+[...$("#types").children].forEach(b=>b.classList.toggle("on",b===e.target));form()};
+
+function load(f,passport){return new Promise((ok,no)=>{
+const u=URL.createObjectURL(f),i=new Image();
+i.onload=()=>{let sw=i.width,sh=i.height;
+if(passport){sw=Math.min(i.width,i.height*.75);sh=sw/.75}
+const k=Math.min(1,2000/Math.max(sw,sh)),c=document.createElement("canvas");
+c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+x.drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,0,0,c.width,c.height);
+URL.revokeObjectURL(u);ok({src:c.toDataURL("image/jpeg",.88),w:c.width,h:c.height})};
+i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u})}
+
+$("#photo").onchange=async e=>{const f=e.target.files[0];
+try{photo=f?(await load(f,true)).src:"";reset();preview()}catch(x){$("#msg").textContent=T("Rasm ochilmadi. JPG yoki PNG tanlang.")}};
+
+function thumbs(){$("#thumbs").innerHTML=pics.map((p,n)=>`<figure><img src="${p.src}" alt="${n+1}-rasm"><button data-n="${n}" aria-label="O‘chirish">✕</button></figure>`).join("")}
+$("#thumbs").onclick=e=>{if(e.target.dataset.n===undefined)return;pics.splice(+e.target.dataset.n,1);thumbs();reset()};
+$("#imgs").onchange=async e=>{const list=[...e.target.files];e.target.value="";reset();$("#make").disabled=true;let bad=0;
+for(const f of list){try{pics.push(await load(f))}catch(x){bad++}}
+thumbs();$("#make").disabled=false;if(bad)$("#msg").textContent=`${bad} ${T("ta rasm ochilmadi.")}`};
+
+$("#make").onclick=async()=>{
+const say=t=>$("#msg").textContent=t;
+if(!window.jspdf||!window.html2canvas)return say(T("Kutubxona yuklanmadi. Internetni tekshirib, sahifani yangilang."));
+if(tab==="img"&&!pics.length)return say(T("Avval rasm qo‘shing."));
+if(tab==="doc"&&!(data.name||"").trim())return say(T("F.I.Sh.ni to‘ldiring."));
+reset();const mine=ver;say(T("PDF tayyorlanmoqda…"));$("#make").disabled=true;
+try{
+const doc=new window.jspdf.jsPDF({compress:true});
+const fit=(src,w,h,m,top)=>{const k=Math.min((210-2*m)/w,(297-2*m)/h);doc.addImage(src,"JPEG",(210-w*k)/2,top?m:(297-h*k)/2,w*k,h*k)};
+if(tab==="img")pics.forEach((p,n)=>{if(n)doc.addPage();fit(p.src,p.w,p.h,10)});
+else{const list=pages();await document.fonts.ready;
+for(let n=0;n<list.length;n++){const c=await html2canvas(list[n],{scale:2,backgroundColor:"#fff"});
+if(n)doc.addPage();fit(c.toDataURL("image/jpeg",.92),c.width,c.height,0,true)}}
+if(mine!==ver)return;
+const name=($("#fname").value.trim().replace(/\.pdf$/i,"").replace(/[\\/:*?"<>|]/g,"_")||(tab==="img"?"rasmlar":type==="ob"?"obyektivka":"cv"))+".pdf";
+const out=new File([doc.output("blob")],name,{type:"application/pdf"});
+wipe();file=out;const done=ver;
+setTimeout(()=>{if(done===ver)reset()},120000);
+$("#save").hidden=false;$("#share").hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));
+say(`${T("Tayyor")}: ${name}. ${T("Kiritilgan ma’lumotlar o‘chirildi, PDF 2 daqiqa ichida yuklab oling.")}`);
+}catch(x){say(T("PDF yaratilmadi")+": "+x.message)}
+finally{$("#make").disabled=false}};
+
+$("#save").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+$("#share").onclick=()=>navigator.share({files:[file]}).catch(()=>{});
+addEventListener("resize",preview);
+function translate(){document.documentElement.lang=lang;document.title=T("Talaba yordamchi");
+document.querySelectorAll("[data-t]").forEach(el=>el.textContent=T(el.dataset.t));
+$("#fname").placeholder={uz:"masalan: Aliyev_obyektivka",ru:"например: Aliyev_spravka",en:"e.g. Aliyev_cv"}[lang];
+[...$("#langs").children].forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));form()}
+$("#langs").onclick=e=>{if(!e.target.dataset.lang)return;lang=e.target.dataset.lang;try{localStorage.setItem("lang",lang)}catch(x){}translate()};
+translate();
+</script>
+</body>
+</html>
